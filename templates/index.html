@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>PixelAI — Edição de Imagens com IA</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+  <nav class="nav">
+    <a href="/" class="nav-logo">PIXEL<em>AI</em></a>
+    <div class="nav-links">
+      <a href="/" class="active">Início</a>
+      <a href="/bg-replace">Trocar Fundo</a>
+      <a href="/editor">Editor IA</a>
+      <a href="/create">Criar Imagem</a>
+      <a href="/lora">Meu LoRA</a>
+      <a href="/video">Animar</a>
+    </div>
+  </nav>
+
+  <!-- Hero -->
+  <section class="hero">
+    <p class="hero-eyebrow">FLUX · Gemini · rembg</p>
+    <h1>Edição de<br>imagens<br>com IA.</h1>
+    <p class="hero-sub">
+      Remove fundos, gera cenários a partir de texto, edita com linguagem
+      natural e cria imagens do zero. Rápido, local e sem complicação.
+    </p>
+    <a href="#tools" class="hero-cta">ver ferramentas ↓</a>
+  </section>
+
+  <!-- Tools list -->
+  <section class="tools-section" id="tools">
+    <div class="tools-section-label">Ferramentas</div>
+
+    <a href="#remove-bg" class="tool-row">
+      <span class="tool-num">01</span>
+      <span class="tool-name">Remove BG</span>
+      <span class="tool-desc-cell">Remove o fundo de qualquer imagem em segundos com IA local. Sem custo por uso.</span>
+      <span class="tool-tag free">Grátis</span>
+      <span class="tool-arrow">→</span>
+    </a>
+
+    <a href="/bg-replace" class="tool-row">
+      <span class="tool-num">02</span>
+      <span class="tool-name">Trocar Fundo</span>
+      <span class="tool-desc-cell">Substitui o fundo por uma cena nova gerada por FLUX a partir da sua descrição.</span>
+      <span class="tool-tag">IA</span>
+      <span class="tool-arrow">→</span>
+    </a>
+
+    <a href="/editor" class="tool-row">
+      <span class="tool-num">03</span>
+      <span class="tool-name">Editor IA</span>
+      <span class="tool-desc-cell">Edite qualquer imagem escrevendo o que quer mudar. Refine em múltiplos turnos de chat.</span>
+      <span class="tool-tag">IA</span>
+      <span class="tool-arrow">→</span>
+    </a>
+
+    <a href="/create" class="tool-row">
+      <span class="tool-num">04</span>
+      <span class="tool-name">Criar Imagem</span>
+      <span class="tool-desc-cell">Gera imagens do zero com FLUX 2 Klein — só descrever o que quer ver.</span>
+      <span class="tool-tag">IA</span>
+      <span class="tool-arrow">→</span>
+    </a>
+
+    <a href="/lora" class="tool-row">
+      <span class="tool-num">05</span>
+      <span class="tool-name">Treinar LoRA</span>
+      <span class="tool-desc-cell">Treine um modelo personalizado com suas fotos e gere imagens com seu trigger word.</span>
+      <span class="tool-tag">LoRA</span>
+      <span class="tool-arrow">→</span>
+    </a>
+
+    <a href="/video" class="tool-row">
+      <span class="tool-num">06</span>
+      <span class="tool-name">Animar Imagem</span>
+      <span class="tool-desc-cell">Transforme qualquer foto em vídeo com Kling v2. Descreva o movimento e aguarde.</span>
+      <span class="tool-tag tool-tag-video">Vídeo</span>
+      <span class="tool-arrow">→</span>
+    </a>
+  </section>
+
+  <!-- Remove BG -->
+  <section class="upload-section" id="remove-bg">
+    <p class="upload-section-label">01 — Remove BG</p>
+    <h2>Remover fundo</h2>
+    <p class="upload-section-sub">
+      Faça upload de uma imagem. O fundo é removido localmente, sem chamada de API.
+    </p>
+
+    {% if error %}
+      <div class="error">{{ error }}</div>
+    {% endif %}
+
+    <form action="/upload" method="POST" enctype="multipart/form-data" class="upload-form" id="upload-form" style="max-width: 560px;">
+      <label class="drop-area" id="drop-area" data-hint="PNG · JPG · WEBP · máx 10MB">
+        <input type="file" name="image" accept=".png,.jpg,.jpeg,.webp" id="file-input" required>
+        <div class="drop-content" id="drop-content">
+          <svg class="drop-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="16 16 12 12 8 16"/>
+            <line x1="12" y1="12" x2="12" y2="21"/>
+            <path d="M20.39 18.39A5 5 0 0018 9h-1.26A8 8 0 103 16.3"/>
+          </svg>
+          <span class="drop-label">Arraste ou clique para selecionar</span>
+        </div>
+        <div class="preview-wrapper hidden" id="preview-wrapper">
+          <img id="preview-img" src="" alt="Preview">
+          <span class="preview-name" id="preview-name"></span>
+        </div>
+      </label>
+      <button type="submit" class="btn" id="submit-btn">Remover Fundo</button>
+    </form>
+  </section>
+
+  <!-- Loading overlay -->
+  <div class="loading-overlay" id="loading">
+    <div class="spinner"></div>
+    <span class="loading-text">removendo fundo...</span>
+  </div>
+
+  <script>
+    const input       = document.getElementById('file-input');
+    const dropContent = document.getElementById('drop-content');
+    const prevWrap    = document.getElementById('preview-wrapper');
+    const prevImg     = document.getElementById('preview-img');
+    const prevName    = document.getElementById('preview-name');
+    const submitBtn   = document.getElementById('submit-btn');
+    const form        = document.getElementById('upload-form');
+    const loading     = document.getElementById('loading');
+
+    input.addEventListener('change', () => {
+      const f = input.files[0];
+      if (!f) return;
+      prevImg.src = URL.createObjectURL(f);
+      prevName.textContent = f.name;
+      dropContent.classList.add('hidden');
+      prevWrap.classList.remove('hidden');
+    });
+
+    form.addEventListener('submit', () => {
+      loading.classList.add('active');
+      submitBtn.disabled = true;
+    });
+  </script>
+</body>
+</html>

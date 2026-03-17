@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Gerar com LoRA — PixelAI</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+  <nav class="nav">
+    <a href="/" class="nav-logo">PIXEL<em>AI</em></a>
+    <div class="nav-links">
+      <a href="/">Início</a>
+      <a href="/bg-replace">Trocar Fundo</a>
+      <a href="/editor">Editor IA</a>
+      <a href="/create">Criar Imagem</a>
+      <a href="/lora" class="active">Meu LoRA</a>
+      <a href="/video">Animar</a>
+    </div>
+  </nav>
+
+  <main class="page-narrow">
+    <div class="page-header">
+      <h1>Gerar com LoRA</h1>
+      <p>Use o trigger word <code class="trigger-code">{{ ls.trigger }}</code> no prompt para ativar seu modelo.</p>
+    </div>
+
+    <!-- LoRA info strip -->
+    <div class="lora-info-strip">
+      <div class="lora-info-item">
+        <span class="lora-info-key">Trigger</span>
+        <span class="lora-info-val accent">{{ ls.trigger }}</span>
+      </div>
+      <div class="lora-info-sep"></div>
+      <div class="lora-info-item">
+        <span class="lora-info-key">Tipo</span>
+        <span class="lora-info-val">{{ ls.type_label }}</span>
+      </div>
+      <div class="lora-info-sep"></div>
+      <div class="lora-info-item">
+        <span class="lora-info-key">Steps</span>
+        <span class="lora-info-val">{{ ls.steps }}</span>
+      </div>
+    </div>
+
+    {% if error %}
+      <div class="error">{{ error }}</div>
+    {% endif %}
+
+    <form action="/lora/generate" method="POST" class="upload-form" id="main-form">
+
+      <!-- Prompt -->
+      <div class="prompt-field">
+        <div class="field-label-row">
+          <span class="field-label">Prompt</span>
+          <span class="field-hint">O trigger word é inserido automaticamente se não estiver</span>
+        </div>
+        <textarea
+          name="prompt"
+          class="input prompt-textarea"
+          placeholder='Ex: "{{ ls.trigger }} num estúdio profissional, luz suave, portrait"'
+          rows="4"
+          required
+        ></textarea>
+      </div>
+
+      <!-- LoRA scale slider -->
+      <div class="range-group">
+        <div class="range-header">
+          <span class="range-label">Intensidade do LoRA</span>
+          <span class="range-value" id="scale-val">0.90</span>
+        </div>
+        <input
+          type="range"
+          name="scale"
+          id="scale-range"
+          min="0.5" max="1.0" step="0.05"
+          value="0.9"
+        >
+        <div class="range-hints">
+          <span>0.5 — sutil</span>
+          <span>1.0 — máximo</span>
+        </div>
+      </div>
+
+      <!-- Size selector -->
+      <div class="size-selector">
+        <span class="size-label-title">Proporção</span>
+        <div class="size-options">
+          {% for key, (fal_size, label) in sizes.items() %}
+          <label class="size-option">
+            <input
+              type="radio"
+              name="size"
+              value="{{ key }}"
+              {% if key == 'square' %}checked{% endif %}
+            >
+            <span class="size-btn">
+              <span class="size-icon size-icon-{{ key }}"></span>
+              {{ label }}
+            </span>
+          </label>
+          {% endfor %}
+        </div>
+      </div>
+
+      <button type="submit" class="btn" id="submit-btn">Gerar Imagem</button>
+    </form>
+
+    <div class="actions" style="justify-content:flex-start;margin-top:.25rem">
+      <a href="/lora/status" class="btn btn-ghost btn-sm">Ver status do treino</a>
+      <a href="/lora/reset" class="btn btn-ghost btn-sm" style="color:var(--t3)">Novo treinamento</a>
+    </div>
+  </main>
+
+  <!-- Loading overlay -->
+  <div class="loading-overlay" id="loading">
+    <div class="spinner"></div>
+    <span class="loading-text">Gerando com FLUX LoRA…</span>
+  </div>
+
+  <script>
+    const scaleRange = document.getElementById('scale-range');
+    const scaleVal   = document.getElementById('scale-val');
+    const form       = document.getElementById('main-form');
+    const submitBtn  = document.getElementById('submit-btn');
+    const loading    = document.getElementById('loading');
+
+    scaleRange.addEventListener('input', () => {
+      scaleVal.textContent = parseFloat(scaleRange.value).toFixed(2);
+    });
+
+    form.addEventListener('submit', () => {
+      loading.classList.add('active');
+      submitBtn.disabled = true;
+    });
+  </script>
+</body>
+</html>

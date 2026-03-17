@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Animar Imagem — PixelAI</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+  <nav class="nav">
+    <a href="/" class="nav-logo">PIXEL<em>AI</em></a>
+    <div class="nav-links">
+      <a href="/">Início</a>
+      <a href="/bg-replace">Trocar Fundo</a>
+      <a href="/editor">Editor IA</a>
+      <a href="/create">Criar Imagem</a>
+      <a href="/lora">Meu LoRA</a>
+      <a href="/video" class="active">Animar</a>
+    </div>
+  </nav>
+
+  <main class="page-narrow">
+    <div class="page-header">
+      <h1>Animar Imagem</h1>
+      <p>Transforme qualquer foto em vídeo com Kling v2. Descreva o movimento e aguarde.</p>
+    </div>
+
+    {% if error %}
+      <div class="error">{{ error }}</div>
+    {% endif %}
+
+    <form action="/video/animate" method="POST" enctype="multipart/form-data"
+          class="upload-form" id="main-form">
+
+      <!-- Imagem de origem -->
+      {% if source %}
+        <!-- Vindo do LoRA: mostra preview e usa source como hidden -->
+        <input type="hidden" name="source" value="{{ source }}">
+        <div class="source-preview">
+          <img src="{{ url_for('static', filename=source) }}" alt="Imagem para animar">
+          <div class="source-preview-info">
+            <span class="source-preview-label">Imagem selecionada</span>
+            <span class="source-preview-name">{{ source.split('/')[-1] }}</span>
+            <a href="/video" class="btn-link" style="margin-top:.25rem;font-size:.72rem">
+              Usar outra imagem
+            </a>
+          </div>
+        </div>
+      {% else %}
+        <!-- Upload manual -->
+        <div class="field-label-row">
+          <span class="field-label">Imagem</span>
+          <span class="field-hint">PNG · JPG · WEBP</span>
+        </div>
+        <label class="drop-area" id="drop-area" data-hint="PNG · JPG · WEBP · máx 10MB">
+          <input type="file" name="image" accept=".png,.jpg,.jpeg,.webp"
+                 id="file-input" required>
+          <div class="drop-content" id="drop-content">
+            <svg class="drop-icon" viewBox="0 0 24 24" fill="none"
+                 stroke="currentColor" stroke-width="1.5"
+                 stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="16 16 12 12 8 16"/>
+              <line x1="12" y1="12" x2="12" y2="21"/>
+              <path d="M20.39 18.39A5 5 0 0018 9h-1.26A8 8 0 103 16.3"/>
+            </svg>
+            <span class="drop-label">Arraste ou clique para selecionar</span>
+          </div>
+          <div class="preview-wrapper hidden" id="preview-wrapper">
+            <img id="preview-img" src="" alt="Preview">
+            <span class="preview-name" id="preview-name"></span>
+          </div>
+        </label>
+      {% endif %}
+
+      <!-- Prompt de movimento -->
+      <div class="prompt-field">
+        <div class="field-label-row">
+          <span class="field-label">Descreva o movimento</span>
+          <span class="field-hint">em inglês funciona melhor</span>
+        </div>
+        <textarea
+          name="prompt"
+          class="input prompt-textarea"
+          placeholder='Ex: "person smiling and turning their head slowly", "hair blowing in the wind, subtle motion", "zoom in slowly, cinematic"'
+          rows="3"
+          required
+        ></textarea>
+      </div>
+
+      <!-- Duração -->
+      <div class="field-label-row">
+        <span class="field-label">Duração</span>
+        <span class="field-hint">custo dobra em 10s</span>
+      </div>
+      <div class="duration-grid">
+        {% for val, label in durations %}
+        <label class="option-card">
+          <input type="radio" name="duration" value="{{ val }}"
+                 {% if val == '5' %}checked{% endif %}>
+          <span class="option-btn">
+            <strong>{{ label }}</strong>
+          </span>
+        </label>
+        {% endfor %}
+      </div>
+
+      <!-- Proporção -->
+      <div class="field-label-row" style="margin-top:.25rem">
+        <span class="field-label">Proporção</span>
+      </div>
+      <div class="ratio-grid">
+        {% for val, label in aspect_ratios %}
+        <label class="option-card">
+          <input type="radio" name="aspect_ratio" value="{{ val }}"
+                 {% if val == '16:9' %}checked{% endif %}>
+          <span class="option-btn">{{ label }}</span>
+        </label>
+        {% endfor %}
+      </div>
+
+      <!-- Info box -->
+      <div class="info-box">
+        <span class="info-box-label">Sobre o Kling v2</span>
+        <span class="info-box-text">
+          Geração assíncrona — leva ~2–5 min. Custo estimado:
+          <strong style="color:var(--t1)">~$0.14 USD (5s) · ~$0.28 USD (10s)</strong>.
+          Verifique o status manualmente quando quiser.
+        </span>
+      </div>
+
+      <button type="submit" class="btn" id="submit-btn">Gerar Vídeo</button>
+    </form>
+  </main>
+
+  <!-- Loading overlay -->
+  <div class="loading-overlay" id="loading">
+    <div class="spinner"></div>
+    <span class="loading-text">Enviando para o Kling v2…</span>
+  </div>
+
+  <script>
+    {% if not source %}
+    const fileInput   = document.getElementById('file-input');
+    const dropContent = document.getElementById('drop-content');
+    const prevWrap    = document.getElementById('preview-wrapper');
+    const prevImg     = document.getElementById('preview-img');
+    const prevName    = document.getElementById('preview-name');
+
+    fileInput.addEventListener('change', () => {
+      const f = fileInput.files[0];
+      if (!f) return;
+      prevImg.src = URL.createObjectURL(f);
+      prevName.textContent = f.name;
+      dropContent.classList.add('hidden');
+      prevWrap.classList.remove('hidden');
+    });
+    {% endif %}
+
+    const form      = document.getElementById('main-form');
+    const submitBtn = document.getElementById('submit-btn');
+    const loading   = document.getElementById('loading');
+
+    form.addEventListener('submit', () => {
+      loading.classList.add('active');
+      submitBtn.disabled = true;
+    });
+  </script>
+</body>
+</html>

@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Trocar Fundo — PixelAI</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+  <nav class="nav">
+    <a href="/" class="nav-logo">PIXEL<em>AI</em></a>
+    <div class="nav-links">
+      <a href="/">Início</a>
+      <a href="/bg-replace" class="active">Trocar Fundo</a>
+      <a href="/editor">Editor IA</a>
+      <a href="/create">Criar Imagem</a>
+      <a href="/lora">Meu LoRA</a>
+      <a href="/video">Animar</a>
+    </div>
+  </nav>
+
+  <main class="page-narrow">
+    <div class="page-header">
+      <h1>Trocar Fundo com IA</h1>
+      <p>Remove o fundo atual e substitui por uma cena gerada a partir da sua descrição.</p>
+    </div>
+
+    {% if error %}
+      <div class="error">{{ error }}</div>
+    {% endif %}
+
+    <form action="/bg-replace/process" method="POST" enctype="multipart/form-data" class="upload-form" id="main-form">
+      <label class="drop-area" id="drop-area" data-hint="PNG · JPG · WEBP · máx 10MB">
+        <input type="file" name="image" accept=".png,.jpg,.jpeg,.webp" id="file-input" required>
+        <div class="drop-content" id="drop-content">
+          <svg class="drop-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="16 16 12 12 8 16"/><line x1="12" y1="12" x2="12" y2="21"/>
+            <path d="M20.39 18.39A5 5 0 0018 9h-1.26A8 8 0 103 16.3"/>
+          </svg>
+          <span class="drop-label">Arraste ou clique para selecionar</span>
+        </div>
+        <div class="preview-wrapper hidden" id="preview-wrapper">
+          <img id="preview-img" src="" alt="Preview">
+          <span class="preview-name" id="preview-name"></span>
+        </div>
+      </label>
+
+      <input
+        type="text"
+        name="background"
+        class="input"
+        placeholder='Descreva o fundo: "praia ao pôr do sol", "floresta com névoa", "escritório moderno"'
+        required
+      >
+
+      <button type="submit" class="btn" id="submit-btn">Gerar com IA</button>
+    </form>
+  </main>
+
+  <!-- Loading overlay -->
+  <div class="loading-overlay" id="loading">
+    <div class="spinner"></div>
+    <span class="loading-text">Gerando fundo com IA…</span>
+  </div>
+
+  <script>
+    const input = document.getElementById('file-input');
+    const dropContent = document.getElementById('drop-content');
+    const previewWrapper = document.getElementById('preview-wrapper');
+    const previewImg = document.getElementById('preview-img');
+    const previewName = document.getElementById('preview-name');
+    const submitBtn = document.getElementById('submit-btn');
+    const form = document.getElementById('main-form');
+    const loading = document.getElementById('loading');
+
+    input.addEventListener('change', () => {
+      const file = input.files[0];
+      if (!file) return;
+      previewImg.src = URL.createObjectURL(file);
+      previewName.textContent = file.name;
+      dropContent.classList.add('hidden');
+      previewWrapper.classList.remove('hidden');
+    });
+
+    form.addEventListener('submit', () => {
+      loading.classList.add('active');
+      submitBtn.disabled = true;
+    });
+  </script>
+</body>
+</html>

@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Criar Imagem — PixelAI</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+  <nav class="nav">
+    <a href="/" class="nav-logo">PIXEL<em>AI</em></a>
+    <div class="nav-links">
+      <a href="/">Início</a>
+      <a href="/bg-replace">Trocar Fundo</a>
+      <a href="/editor">Editor IA</a>
+      <a href="/create" class="active">Criar Imagem</a>
+      <a href="/lora">Meu LoRA</a>
+      <a href="/video">Animar</a>
+    </div>
+  </nav>
+
+  <main class="page-narrow">
+    <div class="page-header">
+      <h1>Criar Imagem com IA</h1>
+      <p>Descreva o que quer ver e o FLUX 2 gera a imagem do zero.</p>
+    </div>
+
+    {% if error %}
+      <div class="error">{{ error }}</div>
+    {% endif %}
+
+    <form action="/create/generate" method="POST" class="upload-form" id="main-form">
+
+      <div class="prompt-field">
+        <textarea
+          name="prompt"
+          class="input prompt-textarea"
+          placeholder='Descreva a imagem: "um astronauta surfando numa onda gigante ao pôr do sol, arte digital, ultra detalhado"'
+          rows="4"
+          required
+        ></textarea>
+      </div>
+
+      <div class="size-selector">
+        <span class="size-label-title">Proporção</span>
+        <div class="size-options">
+          {% for key, (fal_size, label) in sizes.items() %}
+          <label class="size-option">
+            <input
+              type="radio"
+              name="size"
+              value="{{ key }}"
+              {% if key == 'square' %}checked{% endif %}
+            >
+            <span class="size-btn">
+              <span class="size-icon size-icon-{{ key }}"></span>
+              {{ label }}
+            </span>
+          </label>
+          {% endfor %}
+        </div>
+      </div>
+
+      <button type="submit" class="btn" id="submit-btn">Gerar Imagem</button>
+    </form>
+
+    <div class="create-tips">
+      <span class="tips-label">💡 Dicas de prompt</span>
+      <ul class="tips-list">
+        <li>Descreva o estilo: <em>"fotorrealista", "anime", "óleo sobre tela", "pixel art"</em></li>
+        <li>Adicione detalhes: <em>"iluminação dramática", "bokeh", "4K", "ultra detalhado"</em></li>
+        <li>Defina o ambiente: <em>"ao pôr do sol", "névoa", "estúdio profissional"</em></li>
+      </ul>
+    </div>
+  </main>
+
+  <!-- Loading overlay -->
+  <div class="loading-overlay" id="loading">
+    <div class="spinner"></div>
+    <span class="loading-text">Gerando imagem com FLUX 2…</span>
+  </div>
+
+  <script>
+    const form = document.getElementById('main-form');
+    const submitBtn = document.getElementById('submit-btn');
+    const loading = document.getElementById('loading');
+
+    form.addEventListener('submit', () => {
+      loading.classList.add('active');
+      submitBtn.disabled = true;
+    });
+  </script>
+</body>
+</html>

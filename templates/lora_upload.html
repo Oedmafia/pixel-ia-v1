@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Treinar LoRA — PixelAI</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+  <nav class="nav">
+    <a href="/" class="nav-logo">PIXEL<em>AI</em></a>
+    <div class="nav-links">
+      <a href="/">Início</a>
+      <a href="/bg-replace">Trocar Fundo</a>
+      <a href="/editor">Editor IA</a>
+      <a href="/create">Criar Imagem</a>
+      <a href="/lora" class="active">Meu LoRA</a>
+      <a href="/video">Animar</a>
+    </div>
+  </nav>
+
+  <main class="page-narrow">
+    <div class="page-header">
+      <h1>Treinar LoRA</h1>
+      <p>Envie fotos e treine um modelo personalizado. Use o trigger word para gerar imagens com ele.</p>
+    </div>
+
+    {% if error %}
+      <div class="error">{{ error }}</div>
+    {% endif %}
+
+    <form action="/lora/train" method="POST" enctype="multipart/form-data"
+          class="upload-form" id="main-form">
+
+      <!-- Multi-file drop zone -->
+      <div class="field-label-row">
+        <span class="field-label">Imagens de treinamento</span>
+        <span class="file-counter" id="file-counter">mín. 5 · máx. 50</span>
+      </div>
+      <label class="drop-area drop-area-multi" id="drop-area"
+             data-hint="PNG · JPG · WEBP · múltiplos arquivos">
+        <input type="file" name="images" accept=".png,.jpg,.jpeg,.webp"
+               id="file-input" multiple required>
+        <div class="drop-content" id="drop-content">
+          <svg class="drop-icon" viewBox="0 0 24 24" fill="none"
+               stroke="currentColor" stroke-width="1.5"
+               stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="16 16 12 12 8 16"/>
+            <line x1="12" y1="12" x2="12" y2="21"/>
+            <path d="M20.39 18.39A5 5 0 0018 9h-1.26A8 8 0 103 16.3"/>
+          </svg>
+          <span class="drop-label">Arraste ou clique para selecionar</span>
+          <span class="drop-sub">Selecione várias imagens de uma vez</span>
+        </div>
+        <div class="multi-selected hidden" id="multi-selected">
+          <svg class="drop-icon drop-icon-ok" viewBox="0 0 24 24" fill="none"
+               stroke="currentColor" stroke-width="1.5"
+               stroke-linecap="round" stroke-linejoin="round">
+            <path d="M22 11.08V12a10 10 0 11-5.93-9.14"/>
+            <polyline points="22 4 12 14.01 9 11.01"/>
+          </svg>
+          <span class="multi-count" id="multi-count">0 imagens selecionadas</span>
+        </div>
+      </label>
+
+      <!-- Trigger word -->
+      <div class="trigger-field">
+        <div class="field-label-row">
+          <span class="field-label">Trigger word</span>
+          <span class="field-hint">2–12 letras, sem espaços</span>
+        </div>
+        <input
+          type="text"
+          name="trigger"
+          class="input input-mono"
+          placeholder="Ex: MYFACE, PRODX, ARTXYZ"
+          maxlength="12"
+          pattern="[A-Za-z0-9]+"
+          title="Apenas letras e números, sem espaços"
+          id="trigger-input"
+          required
+        >
+        <span class="field-sub">Use esta palavra nos seus prompts para ativar o LoRA.</span>
+      </div>
+
+      <!-- LoRA type -->
+      <div class="field-label-row" style="margin-top:.25rem">
+        <span class="field-label">Tipo de LoRA</span>
+      </div>
+      <div class="lora-type-grid">
+        {% for key, (label, is_style, steps) in lora_types.items() %}
+        <label class="lora-type-option">
+          <input type="radio" name="lora_type" value="{{ key }}"
+                 {% if key == 'subject' %}checked{% endif %}>
+          <span class="lora-type-btn">
+            <span class="lora-type-name">{{ label }}</span>
+            <span class="lora-type-desc">{{ lora_type_desc[key] }}</span>
+            <span class="lora-type-steps">{{ steps }} steps · ~{{ '15–25' if steps == 1000 else ('20–30' if steps == 1200 else '25–40') }} min</span>
+          </span>
+        </label>
+        {% endfor %}
+      </div>
+
+      <!-- Info box -->
+      <div class="info-box">
+        <span class="info-box-label">Sobre o treinamento</span>
+        <span class="info-box-text">
+          O modelo é treinado de forma assíncrona via Fal.ai (FLUX LoRA Fast Training).
+          Custo estimado: <strong style="color:var(--t1)">~$1–2 USD</strong> por treinamento.
+          Você verifica o status manualmente — sem polling automático.
+        </span>
+      </div>
+
+      <button type="submit" class="btn" id="submit-btn">
+        Iniciar Treinamento
+      </button>
+    </form>
+  </main>
+
+  <!-- Loading overlay -->
+  <div class="loading-overlay" id="loading">
+    <div class="spinner"></div>
+    <span class="loading-text">Enviando imagens e iniciando treinamento…</span>
+  </div>
+
+  <script>
+    const fileInput   = document.getElementById('file-input');
+    const dropContent = document.getElementById('drop-content');
+    const multiSel    = document.getElementById('multi-selected');
+    const multiCount  = document.getElementById('multi-count');
+    const fileCounter = document.getElementById('file-counter');
+    const triggerIn   = document.getElementById('trigger-input');
+    const form        = document.getElementById('main-form');
+    const submitBtn   = document.getElementById('submit-btn');
+    const loading     = document.getElementById('loading');
+
+    fileInput.addEventListener('change', () => {
+      const n = fileInput.files.length;
+      const s = n === 1 ? 'imagem selecionada' : 'imagens selecionadas';
+      multiCount.textContent = `${n} ${s}`;
+      fileCounter.textContent = `${n} / 50`;
+      fileCounter.className = 'file-counter' + (n >= 5 ? ' has-files' : '');
+
+      if (n > 0) {
+        dropContent.classList.add('hidden');
+        multiSel.classList.remove('hidden');
+      } else {
+        dropContent.classList.remove('hidden');
+        multiSel.classList.add('hidden');
+      }
+    });
+
+    // Auto-uppercase trigger word
+    triggerIn.addEventListener('input', () => {
+      const pos = triggerIn.selectionStart;
+      triggerIn.value = triggerIn.value.toUpperCase().replace(/[^A-Z0-9]/g, '');
+      triggerIn.setSelectionRange(pos, pos);
+    });
+
+    form.addEventListener('submit', () => {
+      loading.classList.add('active');
+      submitBtn.disabled = true;
+    });
+  </script>
+</body>
+</html>

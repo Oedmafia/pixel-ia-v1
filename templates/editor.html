@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Editor IA — PixelAI</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+  <nav class="nav">
+    <a href="/" class="nav-logo">PIXEL<em>AI</em></a>
+    <div class="nav-links">
+      <a href="/">Início</a>
+      <a href="/bg-replace">Trocar Fundo</a>
+      <a href="/editor" class="active">Editor IA</a>
+      <a href="/create">Criar Imagem</a>
+      <a href="/lora">Meu LoRA</a>
+      <a href="/video">Animar</a>
+    </div>
+  </nav>
+
+  {% if not es %}
+  <!-- ── Tela inicial: upload ── -->
+  <main class="page-narrow">
+    <div class="page-header">
+      <h1>Editor IA</h1>
+      <p>Faça upload de uma imagem e descreva o que quer editar. Refine em múltiplos turnos.</p>
+    </div>
+
+    {% if error %}
+      <div class="error">{{ error }}</div>
+    {% endif %}
+
+    <form action="/editor/start" method="POST" enctype="multipart/form-data" class="upload-form" id="main-form">
+      <label class="drop-area" id="drop-area" data-hint="PNG · JPG · WEBP · máx 10MB">
+        <input type="file" name="image" accept=".png,.jpg,.jpeg,.webp" id="file-input" required>
+        <div class="drop-content" id="drop-content">
+          <svg class="drop-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="16 16 12 12 8 16"/><line x1="12" y1="12" x2="12" y2="21"/>
+            <path d="M20.39 18.39A5 5 0 0018 9h-1.26A8 8 0 103 16.3"/>
+          </svg>
+          <span class="drop-label">Arraste ou clique para selecionar</span>
+        </div>
+        <div class="preview-wrapper hidden" id="preview-wrapper">
+          <img id="preview-img" src="" alt="Preview">
+          <span class="preview-name" id="preview-name"></span>
+        </div>
+      </label>
+
+      <input
+        type="text"
+        name="instruction"
+        class="input"
+        placeholder='Ex: "mude o estilo para aquarela", "adicione chuva na cena", "roupa vermelha"'
+        required
+      >
+
+      <button type="submit" class="btn" id="submit-btn">Editar com IA</button>
+    </form>
+  </main>
+
+  <!-- Loading overlay -->
+  <div class="loading-overlay" id="loading">
+    <div class="spinner"></div>
+    <span class="loading-text">Editando com IA…</span>
+  </div>
+
+  <script>
+    const input = document.getElementById('file-input');
+    const dropContent = document.getElementById('drop-content');
+    const previewWrapper = document.getElementById('preview-wrapper');
+    const previewImg = document.getElementById('preview-img');
+    const previewName = document.getElementById('preview-name');
+    const submitBtn = document.getElementById('submit-btn');
+    const form = document.getElementById('main-form');
+    const loading = document.getElementById('loading');
+
+    input.addEventListener('change', () => {
+      const file = input.files[0];
+      if (!file) return;
+      previewImg.src = URL.createObjectURL(file);
+      previewName.textContent = file.name;
+      dropContent.classList.add('hidden');
+      previewWrapper.classList.remove('hidden');
+    });
+
+    form.addEventListener('submit', () => {
+      loading.classList.add('active');
+      submitBtn.disabled = true;
+    });
+  </script>
+
+  {% else %}
+  <!-- ── Interface de chat + resultado ── -->
+  <div class="editor-layout">
+
+    <!-- Painel esquerdo: chat -->
+    <div class="chat-panel">
+      <div class="chat-header">
+        <span class="chat-title">Sessão ativa · passo {{ es.step + 1 }}</span>
+        <a href="/editor/reset" class="btn-link">Nova sessão</a>
+      </div>
+
+      <div class="chat-history" id="chat-history">
+        {% for turn in es.history %}
+        <div class="chat-turn">
+          <div class="chat-bubble user">{{ turn.instruction }}</div>
+          <div class="chat-bubble ai">✦ Edição aplicada</div>
+        </div>
+        {% endfor %}
+
+        {% if es.last_error is defined %}
+          <div class="error" style="margin-top:.5rem;font-size:.8rem">{{ es.last_error }}</div>
+        {% endif %}
+      </div>
+
+      <form action="/editor/refine" method="POST" class="chat-form" id="refine-form">
+        <input
+          type="text"
+          name="instruction"
+          class="chat-input"
+          placeholder="Próxima instrução…"
+          required
+          autofocus
+        >
+        <button type="submit" class="btn btn-sm" id="refine-btn">Enviar</button>
+      </form>
+    </div>
+
+    <!-- Painel direito: imagem -->
+    <div class="editor-preview">
+      <span class="preview-label">Resultado atual</span>
+      <div class="result-img-wrap checker">
+        <img
+          src="{{ url_for('static', filename=es.current_image) }}"
+          alt="Resultado"
+          class="result-img"
+        >
+      </div>
+      <a href="/editor/download" class="btn btn-ghost">Baixar PNG</a>
+    </div>
+
+  </div>
+
+  <!-- Loading overlay -->
+  <div class="loading-overlay" id="loading">
+    <div class="spinner"></div>
+    <span class="loading-text">Aplicando edição…</span>
+  </div>
+
+  <script>
+    const history = document.getElementById('chat-history');
+    if (history) history.scrollTop = history.scrollHeight;
+
+    const refineForm = document.getElementById('refine-form');
+    const refineBtn = document.getElementById('refine-btn');
+    const loading = document.getElementById('loading');
+
+    if (refineForm) {
+      refineForm.addEventListener('submit', () => {
+        loading.classList.add('active');
+        refineBtn.disabled = true;
+      });
+    }
+  </script>
+  {% endif %}
+
+</body>
+</html>

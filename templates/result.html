@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Resultado — PixelAI</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+  <nav class="nav">
+    <a href="/" class="nav-logo">PIXEL<em>AI</em></a>
+    <div class="nav-links">
+      <a href="/">Início</a>
+      <a href="/bg-replace">Trocar Fundo</a>
+      <a href="/editor">Editor IA</a>
+      <a href="/create">Criar Imagem</a>
+      <a href="/lora">Meu LoRA</a>
+      <a href="/video">Animar</a>
+    </div>
+  </nav>
+
+  <main class="page">
+    <div class="page-header">
+      <h1>Resultado</h1>
+      <p>Sua imagem foi processada com sucesso.</p>
+    </div>
+
+    <div class="comparison">
+      <div class="image-card">
+        <span class="card-label">Original</span>
+        <img src="{{ url_for('static', filename=original) }}" alt="Imagem original">
+      </div>
+      <div class="image-card checker">
+        <span class="card-label">Processada</span>
+        <img src="{{ url_for('static', filename=result) }}" alt="Imagem processada">
+      </div>
+    </div>
+
+    {% if prompt_used %}
+    <div class="prompt-used">
+      <span class="prompt-label">✦ Prompt gerado pelo Gemini</span>
+      <span class="prompt-text">{{ prompt_used }}</span>
+    </div>
+    {% endif %}
+
+    <div class="actions">
+      <a href="{{ url_for('download', filename=result_filename) }}" class="btn">
+        Baixar PNG
+      </a>
+      <a href="/bg-replace" class="btn btn-ghost">
+        Trocar Fundo com IA
+      </a>
+      <a href="{{ url_for('index') }}" class="btn btn-ghost">
+        Nova imagem
+      </a>
+    </div>
+  </main>
+</body>
+</html>

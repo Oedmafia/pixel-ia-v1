@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Resultado LoRA — PixelAI</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+  <nav class="nav">
+    <a href="/" class="nav-logo">PIXEL<em>AI</em></a>
+    <div class="nav-links">
+      <a href="/">Início</a>
+      <a href="/bg-replace">Trocar Fundo</a>
+      <a href="/editor">Editor IA</a>
+      <a href="/create">Criar Imagem</a>
+      <a href="/lora" class="active">Meu LoRA</a>
+      <a href="/video">Animar</a>
+    </div>
+  </nav>
+
+  <main class="page">
+    <div class="page-header">
+      <h1>Imagem Gerada</h1>
+      <p>LoRA <code class="trigger-code">{{ ls.trigger }}</code> · {{ ls.type_label }}</p>
+    </div>
+
+    <div class="create-result-wrap checker">
+      <img
+        src="{{ url_for('static', filename=result) }}"
+        alt="Imagem gerada com LoRA"
+        class="create-result-img"
+      >
+    </div>
+
+    <div class="prompt-used">
+      <span class="prompt-label">✦ Prompt utilizado</span>
+      <span class="prompt-text">{{ prompt_used }}</span>
+    </div>
+
+    <div class="actions">
+      <a href="{{ url_for('lora.lora_download', filename=result_filename) }}" class="btn">
+        Baixar PNG
+      </a>
+      <a href="/video?source={{ result }}" class="btn btn-ghost">
+        Animar esta imagem →
+      </a>
+      <a href="/lora/use" class="btn btn-ghost">
+        Gerar outra
+      </a>
+      <a href="/editor" class="btn btn-ghost">
+        Editar no Editor IA
+      </a>
+      <a href="/lora/reset" class="btn btn-ghost" style="color:var(--t3)">
+        Novo treinamento
+      </a>
+    </div>
+  </main>
+</body>
+</html>

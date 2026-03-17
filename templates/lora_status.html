@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Status do Treinamento — PixelAI</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+  <nav class="nav">
+    <a href="/" class="nav-logo">PIXEL<em>AI</em></a>
+    <div class="nav-links">
+      <a href="/">Início</a>
+      <a href="/bg-replace">Trocar Fundo</a>
+      <a href="/editor">Editor IA</a>
+      <a href="/create">Criar Imagem</a>
+      <a href="/lora" class="active">Meu LoRA</a>
+      <a href="/video">Animar</a>
+    </div>
+  </nav>
+
+  <main class="page-narrow">
+    <div class="page-header">
+      <h1>Status do Treinamento</h1>
+      <p>O treinamento ocorre de forma assíncrona. Clique em "Verificar" quando quiser atualizar.</p>
+    </div>
+
+    <!-- Status indicator -->
+    <div class="status-indicator">
+      {% if ls.status == 'COMPLETED' %}
+        <span class="status-dot completed"></span>
+        <div class="status-text">
+          <span class="status-label">Treinamento concluído</span>
+          <span class="status-sub">LoRA pronto para uso · {{ elapsed }}</span>
+        </div>
+      {% elif ls.status == 'FAILED' %}
+        <span class="status-dot failed"></span>
+        <div class="status-text">
+          <span class="status-label">Treinamento falhou</span>
+          <span class="status-sub">{{ ls.error or 'Erro desconhecido' }}</span>
+        </div>
+      {% elif ls.status == 'IN_PROGRESS' %}
+        <span class="status-dot progress"></span>
+        <div class="status-text">
+          <span class="status-label">Treinando…</span>
+          <span class="status-sub">Em execução · {{ elapsed }} decorridos</span>
+        </div>
+      {% else %}
+        <span class="status-dot queued"></span>
+        <div class="status-text">
+          <span class="status-label">Na fila</span>
+          <span class="status-sub">Aguardando início · {{ elapsed }} decorridos</span>
+        </div>
+      {% endif %}
+    </div>
+
+    <!-- Metadata table -->
+    <div class="lora-meta">
+      <div class="lora-meta-row">
+        <span class="lora-meta-key">Trigger word</span>
+        <span class="lora-meta-val" style="font-family:var(--mono);color:var(--accent)">{{ ls.trigger }}</span>
+      </div>
+      <div class="lora-meta-row">
+        <span class="lora-meta-key">Tipo</span>
+        <span class="lora-meta-val">{{ ls.type_label }}</span>
+      </div>
+      <div class="lora-meta-row">
+        <span class="lora-meta-key">Imagens</span>
+        <span class="lora-meta-val">{{ ls.image_count }}</span>
+      </div>
+      <div class="lora-meta-row">
+        <span class="lora-meta-key">Steps</span>
+        <span class="lora-meta-val">{{ ls.steps }}</span>
+      </div>
+      <div class="lora-meta-row">
+        <span class="lora-meta-key">Tempo</span>
+        <span class="lora-meta-val">{{ elapsed }}</span>
+      </div>
+      <div class="lora-meta-row">
+        <span class="lora-meta-key">Request ID</span>
+        <span class="lora-meta-val" style="font-family:var(--mono);font-size:.75rem;color:var(--t3);word-break:break-all">{{ ls.request_id }}</span>
+      </div>
+    </div>
+
+    <!-- Actions -->
+    <div class="actions" style="justify-content:flex-start;gap:.75rem;flex-wrap:wrap">
+      {% if ls.status == 'COMPLETED' %}
+        <a href="/lora/use" class="btn">
+          Usar este LoRA →
+        </a>
+        <a href="/lora/reset" class="btn btn-ghost">
+          Novo treinamento
+        </a>
+      {% elif ls.status == 'FAILED' %}
+        <a href="/lora/reset" class="btn">
+          Tentar novamente
+        </a>
+      {% else %}
+        <a href="/lora/status" class="btn btn-ghost">
+          Verificar status
+        </a>
+        <a href="/lora/reset" class="btn btn-ghost" style="color:var(--t3)">
+          Cancelar
+        </a>
+      {% endif %}
+    </div>
+
+    {% if ls.status not in ('COMPLETED', 'FAILED') %}
+    <div class="info-box">
+      <span class="info-box-label">Tempo estimado</span>
+      <span class="info-box-text">
+        Pessoa / Rosto: 15–25 min &nbsp;·&nbsp;
+        Produto: 20–30 min &nbsp;·&nbsp;
+        Estilo: 25–40 min.
+        Clique em "Verificar status" para atualizar.
+      </span>
+    </div>
+    {% endif %}
+  </main>
+</body>
+</html>

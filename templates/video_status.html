@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Status do Vídeo — PixelAI</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+  <nav class="nav">
+    <a href="/" class="nav-logo">PIXEL<em>AI</em></a>
+    <div class="nav-links">
+      <a href="/">Início</a>
+      <a href="/bg-replace">Trocar Fundo</a>
+      <a href="/editor">Editor IA</a>
+      <a href="/create">Criar Imagem</a>
+      <a href="/lora">Meu LoRA</a>
+      <a href="/video" class="active">Animar</a>
+    </div>
+  </nav>
+
+  <main class="page-narrow">
+    <div class="page-header">
+      <h1>Animação com Kling v2</h1>
+      <p>Geração assíncrona — atualize manualmente para verificar o progresso.</p>
+    </div>
+
+    <!-- Status indicator -->
+    <div class="status-indicator">
+      <span class="status-dot
+        {% if vs.status == 'COMPLETED' %}completed
+        {% elif vs.status == 'FAILED' %}failed
+        {% elif vs.status == 'IN_PROGRESS' %}progress
+        {% else %}queued{% endif %}">
+      </span>
+      <div>
+        <div class="status-text">{{ vs.status_label }}</div>
+        <div class="status-sub">
+          {% if vs.status == 'IN_QUEUE' %}
+            Aguardando na fila do Kling v2…
+          {% elif vs.status == 'IN_PROGRESS' %}
+            Renderizando frames — leva ~2–5 min…
+          {% elif vs.status == 'COMPLETED' %}
+            Vídeo gerado com sucesso!
+          {% else %}
+            Ocorreu um erro durante a geração.
+          {% endif %}
+        </div>
+      </div>
+    </div>
+
+    <!-- Metadata -->
+    <div class="lora-meta">
+      <div class="lora-meta-row">
+        <span class="lora-meta-key">Prompt</span>
+        <span class="lora-meta-val">{{ vs.prompt }}</span>
+      </div>
+      <div class="lora-meta-row">
+        <span class="lora-meta-key">Duração</span>
+        <span class="lora-meta-val">{{ vs.duration }}s</span>
+      </div>
+      <div class="lora-meta-row">
+        <span class="lora-meta-key">Proporção</span>
+        <span class="lora-meta-val">{{ vs.aspect_ratio }}</span>
+      </div>
+      <div class="lora-meta-row">
+        <span class="lora-meta-key">Tempo decorrido</span>
+        <span class="lora-meta-val">{{ elapsed }}</span>
+      </div>
+      <div class="lora-meta-row">
+        <span class="lora-meta-key">Request ID</span>
+        <span class="lora-meta-val" style="font-size:.72rem;opacity:.55">{{ vs.request_id }}</span>
+      </div>
+    </div>
+
+    <!-- Error box -->
+    {% if vs.error %}
+      <div class="error">{{ vs.error }}</div>
+    {% endif %}
+
+    <!-- Video player (quando concluído) -->
+    {% if vs.status == 'COMPLETED' and vs.video_filename %}
+      <div class="video-player-wrap">
+        <video
+          class="video-player"
+          src="{{ url_for('static', filename='videos/' + vs.video_filename) }}"
+          controls
+          autoplay
+          loop
+          playsinline
+        ></video>
+      </div>
+    {% endif %}
+
+    <!-- Actions -->
+    <div class="actions" style="margin-top:1.25rem">
+      {% if vs.status == 'COMPLETED' and vs.video_filename %}
+        <a href="{{ url_for('video.video_download', filename=vs.video_filename) }}"
+           class="btn">
+          Baixar MP4
+        </a>
+        <a href="/video/reset" class="btn btn-ghost">
+          Animar outra imagem
+        </a>
+      {% elif vs.status == 'FAILED' %}
+        <a href="/video/reset" class="btn btn-ghost" style="color:var(--t3)">
+          Tentar novamente
+        </a>
+      {% else %}
+        <a href="/video/status" class="btn btn-ghost">
+          Verificar status
+        </a>
+        <a href="/video/reset" class="btn btn-ghost" style="color:var(--t3)">
+          Cancelar
+        </a>
+      {% endif %}
+    </div>
+
+    {% if vs.status not in ('COMPLETED', 'FAILED') %}
+    <p style="font-size:.72rem;color:var(--t2);margin-top:1rem;text-align:center">
+      Clique em <strong style="color:var(--t1)">Verificar status</strong> quando quiser checar o progresso.<br>
+      A geração leva normalmente 2–5 minutos.
+    </p>
+    {% endif %}
+  </main>
+</body>
+</html>

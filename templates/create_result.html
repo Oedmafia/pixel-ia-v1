@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Imagem Gerada — PixelAI</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+  <nav class="nav">
+    <a href="/" class="nav-logo">PIXEL<em>AI</em></a>
+    <div class="nav-links">
+      <a href="/">Início</a>
+      <a href="/bg-replace">Trocar Fundo</a>
+      <a href="/editor">Editor IA</a>
+      <a href="/create" class="active">Criar Imagem</a>
+      <a href="/lora">Meu LoRA</a>
+      <a href="/video">Animar</a>
+    </div>
+  </nav>
+
+  <main class="page">
+    <div class="page-header">
+      <h1>Imagem Gerada</h1>
+      <p>{{ size_label }} · FLUX 2 Klein</p>
+    </div>
+
+    <div class="create-result-wrap checker">
+      <img
+        src="{{ url_for('static', filename=result) }}"
+        alt="Imagem gerada"
+        class="create-result-img"
+      >
+    </div>
+
+    <div class="prompt-used">
+      <span class="prompt-label">✦ Prompt original</span>
+      <span class="prompt-text">{{ original_prompt }}</span>
+    </div>
+
+    {% if enhanced_prompt != original_prompt %}
+    <div class="prompt-used" style="background: var(--accent-glow); border-color: rgba(124,58,237,0.25);">
+      <span class="prompt-label" style="color: var(--accent-2);">✦ Prompt aprimorado pelo Gemini</span>
+      <span class="prompt-text" style="color: #c4b5fd;">{{ enhanced_prompt }}</span>
+    </div>
+    {% endif %}
+
+    <div class="actions">
+      <a href="{{ url_for('create_download', filename=result_filename) }}" class="btn">
+        Baixar PNG
+      </a>
+      <a href="/create" class="btn btn-ghost">
+        Gerar outra
+      </a>
+      <a href="/editor" class="btn btn-ghost">
+        Editar no Editor IA
+      </a>
+    </div>
+  </main>
+</body>
+</html>
