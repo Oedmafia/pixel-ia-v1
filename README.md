@@ -72,15 +72,48 @@ Acesse `http://localhost:5000` no navegador.
 
 ## Treinamento LoRA com Modal (opcional)
 
-Para treinar LoRAs com custo ~10x menor ($0.70 vs $2.00 por treino):
+O Modal usa GPUs A100 na nuvem para treinar LoRAs com custo **~10x menor** que o Fal.ai ($0.70 vs $2.00 por treino).
 
+### Passo a passo
+
+**1. Instalar o Modal:**
 ```bash
 pip install modal
+```
+
+**2. Autenticar** (abre o browser para login):
+```bash
 python -m modal setup
+```
+
+**3. Criar token no HuggingFace:**
+- Acesse https://huggingface.co/settings/tokens e crie um token do tipo **Read**
+- Aceite a licença do modelo FLUX.1-dev em https://huggingface.co/black-forest-labs/FLUX.1-dev
+
+**4. Registrar o token como secret no Modal:**
+```bash
+modal secret create huggingface-token HF_TOKEN=hf_SEU_TOKEN_AQUI
+```
+
+**5. Deploy do worker GPU:**
+```bash
 modal deploy modal_workers.py
 ```
 
-Depois altere `LORA_BACKEND=modal` no `.env`. Veja detalhes em [modal_workers.py](modal_workers.py).
+**6. Ativar no `.env`:**
+```env
+LORA_BACKEND=modal
+```
+
+### Custos estimados (A100-40GB)
+
+| Tipo | Steps | Tempo | Custo Modal | Custo Fal.ai |
+|------|-------|-------|-------------|--------------|
+| Pessoa/Rosto | 1000 | ~15-20 min | ~$0.70-0.93 | $2.00 |
+| Produto/Objeto | 1200 | ~18-24 min | ~$0.85-1.10 | $2.50 |
+| Estilo/Arte | 1500 | ~22-28 min | ~$1.00-1.30 | $3.00 |
+
+> O primeiro deploy demora ~8 min para buildar a imagem Docker. Deployments seguintes são instantâneos.
 
 ## Estrutura do Projeto
 
