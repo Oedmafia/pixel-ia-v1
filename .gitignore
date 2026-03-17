@@ -19,6 +19,9 @@ static/editor/
 static/lora/
 static/videos/
 
+# Claude Code
+.claude/
+
 # IDE
 .vscode/
 .idea/
